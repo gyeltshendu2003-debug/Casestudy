@@ -17,8 +17,17 @@ const satellite = L.tileLayer(
 
 // TASK 3: Create layer groups
 const dzongkhagLayer = L.layerGroup().addTo(map);
-const educationLayer = L.layerGroup().addTo(map);
-const healthLayer = L.layerGroup().addTo(map);
+const gpslayer = L.layerGroup().addTo(map);
+
+
+const gpsIcon = L.icon({
+  iconUrl: "https://cdn-icons-png.flaticon.com/512/684/684908.png",
+  iconSize: [28, 28],
+  iconAnchor: [14, 28],
+  popupAnchor: [0, -28],
+  shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
+  shadowSize: [40, 40]
+});
 
 // TASK 4: Zoom to Bhutan function
 function zoomToBhutan() {
@@ -121,6 +130,22 @@ fetch("../dzongkhags.geojson")
   .then(data => {
     console.log(" GeoJSON loaded successfully!");
     console.log(`Total dzongkhags: ${data.features.length}`);
+  fetch("../gps_first_order.geojson")
+  .then(response => response.json())
+  .then(data => {
+    L.geoJSON(data, {
+
+      // THIS is the key fix
+      pointToLayer: function (feature, latlng) {
+        return L.marker(latlng, { icon: gpsIcon });
+      },
+
+      onEachFeature: function(feature, layer) {
+        layer.bindPopup("GPS station");
+      }
+
+    }).addTo(gpslayer);
+  });
     
     // Create GeoJSON layer
     geoJsonLayer = L.geoJSON(data, {
@@ -156,6 +181,7 @@ fetch("../dzongkhags.geojson")
 // TASK 6: Add layer controls
 const overlayMaps = {
   " Dzongkhag Boundaries": dzongkhagLayer,
+  "GPS station": gpslayer,
 };
 
 const baseMaps = {
@@ -167,5 +193,6 @@ L.control.layers(baseMaps, overlayMaps, { position: 'topright' }).addTo(map);
 
 // Add scale bar
 L.control.scale({ position: 'bottomleft', metric: true, imperial: false }).addTo(map);
+
 
 console.log(" Map application ready! Hover over any dzongkhag to see its image and information.");
